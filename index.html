@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLOOM — Place One Flower Per Garden</title>
+  <meta name="description" content="BLOOM is a brutally satisfying logic puzzle game inspired by LinkedIn Queens. Place exactly one flower per colored garden — no two can touch. 20 levels from easy 5×5 to mind-bending 12×12. Built by Prajit Datta." />
+  <meta name="keywords" content="bloom game, queens puzzle, linkedin queens alternative, hard logic puzzle, flower puzzle game, constraint puzzle, browser game, free puzzle, prajit datta, grandmaster puzzle" />
+  <meta name="author" content="Prajit Datta" />
+  <meta property="og:title" content="BLOOM — Place One Flower Per Garden" />
+  <meta property="og:description" content="20 levels of brutal beauty. One flower per garden, no two touching. Can you reach Apex? Built by Prajit Datta." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://prajitdatta.github.io/bloom-game" />
+  <meta property="og:image" content="https://static.wixstatic.com/media/68ad1b_96c952149d584505bdfc30a3cbf36795~mv2.jpg" />
+  <link rel="icon" type="image/jpeg" href="https://static.wixstatic.com/media/68ad1b_96c952149d584505bdfc30a3cbf36795~mv2.jpg" />
+  <link rel="apple-touch-icon" href="https://static.wixstatic.com/media/68ad1b_96c952149d584505bdfc30a3cbf36795~mv2.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFF9F0;
+      --white: #FFFFFF;
+      --text-dark: #2D1F0E;
+      --text-mid: #8B6E52;
+      --text-soft: #BFA07A;
+      --shadow: 0 8px 32px rgba(160,80,0,0.12);
+      --r-xl:22px; --r-lg:16px; --r-md:11px;
+
+      /* 12 vibrant garden region colors */
+      --c0b:#FFE0E0; --c0:#FF6B6B;
+      --c1b:#FFECD8; --c1:#FF9F43;
+      --c2b:#FFF8D0; --c2:#F9CA24;
+      --c3b:#D4F9EE; --c3:#1DD1A1;
+      --c4b:#D4F4FF; --c4:#48DBFB;
+      --c5b:#ECEAFF; --c5:#A29BFE;
+      --c6b:#FFE0EE; --c6:#FF6B9D;
+      --c7b:#D4FFEA; --c7:#26de81;
+      --c8b:#FFE8D8; --c8:#FD9644;
+      --c9b:#D8EEFF; --c9:#45AAF2;
+      --c10b:#F0FFD4;--c10:#B8E94A;
+      --c11b:#FFE0F8;--c11:#E84393;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    html{overscroll-behavior:none;}
+    body{background:var(--bg);font-family:'Nunito',sans-serif;color:var(--text-dark);min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden;overscroll-behavior:none;}
+
+    /* Blobs */
+    .blob{position:fixed;border-radius:50%;pointer-events:none;filter:blur(70px);opacity:.5;z-index:0;}
+    .b1{width:480px;height:480px;background:#FFD6E0;top:-150px;left:-140px;animation:bf 18s ease-in-out infinite alternate;}
+    .b2{width:360px;height:360px;background:#C3F0FF;bottom:-100px;right:-100px;animation:bf 22s ease-in-out infinite alternate-reverse;}
+    .b3{width:260px;height:260px;background:#C8F5D4;top:40%;left:54%;animation:bf 14s ease-in-out infinite alternate;}
+    .b4{width:200px;height:200px;background:#FFE8A3;top:14%;right:4%;animation:bf 16s ease-in-out infinite alternate-reverse;}
+    @keyframes bf{from{transform:translate(0,0)scale(1);}to{transform:translate(24px,18px)scale(1.05);}}
+
+    .cf{position:fixed;pointer-events:none;z-index:0;font-size:1.3rem;opacity:.11;animation:cfloat var(--d,14s) ease-in-out infinite;animation-delay:var(--dl,0s);}
+    @keyframes cfloat{0%{transform:translateY(108vh)rotate(0);opacity:0;}8%{opacity:.11;}92%{opacity:.11;}100%{transform:translateY(-8vh)rotate(360deg);opacity:0;}}
+
+    .screen{display:none;flex-direction:column;align-items:center;width:100%;max-width:560px;padding:20px 14px 28px;position:relative;z-index:1;}
+    .screen.active{display:flex;}
+
+    /* ── HOME ── */
+    .home-logo-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px;margin-top:6px;}
+    .home-icon{font-size:2.6rem;animation:wgl 3s ease-in-out infinite;}
+    .home-icon.r{animation-delay:-1.5s;}
+    @keyframes wgl{0%,100%{transform:rotate(-5deg)scale(1);}50%{transform:rotate(5deg)scale(1.1);}}
+    .home-logo{font-family:'Fredoka One',cursive;font-size:clamp(3rem,13vw,4.8rem);letter-spacing:.1em;line-height:1;background:linear-gradient(130deg,#FF6B6B 0%,#FF9F43 20%,#F9CA24 40%,#1DD1A1 60%,#A29BFE 80%,#FF6B9D 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 4px 0 rgba(255,120,80,.2));}
+    .home-tagline{font-size:.72rem;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--text-mid);margin-bottom:2px;}
+    .home-sub{font-size:.62rem;font-weight:600;letter-spacing:.08em;color:var(--text-soft);margin-bottom:18px;}
+
+    .how-card{width:100%;background:var(--white);border-radius:var(--r-xl);padding:16px 18px;box-shadow:var(--shadow);border:2.5px solid rgba(255,255,255,.95);margin-bottom:18px;}
+    .how-title{font-family:'Fredoka One',cursive;font-size:1rem;color:var(--text-dark);margin-bottom:11px;display:flex;align-items:center;gap:7px;}
+    .rule{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;}
+    .rule:last-child{margin-bottom:0;}
+    .rule-icon{font-size:1.2rem;flex-shrink:0;margin-top:1px;}
+    .rule-text{font-size:.71rem;font-weight:700;color:var(--text-mid);line-height:1.5;}
+    .rule-text strong{color:var(--text-dark);}
+
+    /* Diff tier legend */
+    .tier-legend{width:100%;background:var(--white);border-radius:var(--r-xl);padding:14px 18px;box-shadow:var(--shadow);border:2.5px solid rgba(255,255,255,.95);margin-bottom:18px;}
+    .tier-legend-title{font-size:.6rem;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--text-soft);margin-bottom:10px;}
+    .tier-row{display:flex;flex-wrap:wrap;gap:6px;}
+    .tier-badge{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;font-size:.62rem;font-weight:800;letter-spacing:.06em;}
+    .t-sprout   {background:#E8FFF6;color:#0D9B6F;}
+    .t-bloom    {background:#FFF3E8;color:#C07020;}
+    .t-garden   {background:#EEE8FF;color:#6644CC;}
+    .t-flourish {background:#FFE8E8;color:#CC3333;}
+    .t-grand    {background:#FFFAD0;color:#997700;}
+    .t-legend   {background:#FFF0F8;color:#AA1166;}
+    .t-gm       {background:#1A1A2E;color:#FF6B6B;}
+    .t-apex     {background:#0A0A1A;color:#FECA57;}
+
+    .section-title{font-family:'Fredoka One',cursive;font-size:.96rem;color:var(--text-dark);width:100%;margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+    .levels-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:100%;margin-bottom:20px;}
+    .level-card{background:var(--white);border-radius:var(--r-lg);padding:12px 14px;box-shadow:var(--shadow);border:2.5px solid rgba(255,255,255,.95);cursor:pointer;transition:all .17s ease;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:3px;}
+    .level-card:hover{transform:translateY(-3px)scale(1.02);box-shadow:0 12px 32px rgba(160,80,0,.16);}
+    .level-card:active{transform:scale(.97);}
+    .level-card.locked{opacity:.45;cursor:not-allowed;filter:grayscale(.5);}
+    .level-card.locked:hover{transform:none;box-shadow:var(--shadow);}
+    .level-card.completed{border-color:#C8FFE4;background:#F4FFF9;}
+    .level-card.completed::after{content:'✓';position:absolute;top:8px;right:11px;font-family:'Fredoka One',cursive;font-size:.95rem;color:#1DD1A1;}
+    /* Dark cards for Grandmaster and Apex */
+    .level-card.dark{background:#1A1229;border-color:#3A2456;color:#F0E8FF;}
+    .level-card.dark .level-name{color:#F0E8FF;}
+    .level-card.dark .level-size{color:#8870AA;}
+    .level-card.dark:hover{box-shadow:0 12px 32px rgba(162,102,255,.3);}
+    .level-card.apex{background:#0D0A1A;border-color:#FECA57;color:#FFE8A3;}
+    .level-card.apex .level-name{color:#FFE8A3;}
+    .level-card.apex .level-size{color:#AA8830;}
+    .level-card.apex:hover{box-shadow:0 12px 36px rgba(254,202,36,.4);}
+    .level-card-top{display:flex;align-items:center;gap:7px;}
+    .level-num{font-family:'Fredoka One',cursive;font-size:.72rem;color:var(--text-soft);}
+    .level-card.dark .level-num,.level-card.apex .level-num{color:#665588;}
+    .level-emoji{font-size:1.3rem;}
+    .level-name{font-family:'Fredoka One',cursive;font-size:.84rem;color:var(--text-dark);margin-top:1px;}
+    .level-diff{display:flex;align-items:center;gap:4px;font-size:.56rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-top:1px;}
+    .level-size{font-size:.54rem;font-weight:700;color:var(--text-soft);margin-top:1px;}
+    .d-sprout{color:#1DD1A1;} .d-bloom{color:#FF9F43;} .d-garden{color:#A29BFE;}
+    .d-flourish{color:#FF6B6B;} .d-grand{color:#F9CA24;} .d-legend{color:#FF6B9D;}
+    .d-gm{color:#FF6B6B;} .d-apex{color:#FECA57;}
+
+    /* ── GAME SCREEN ── */
+    .game-header{width:100%;display:flex;align-items:center;gap:9px;margin-bottom:12px;}
+    .btn-icon{background:var(--white);border:2px solid #EEE0D0;border-radius:50px;padding:7px 13px;font-family:'Nunito',sans-serif;font-size:.68rem;font-weight:800;color:var(--text-mid);cursor:pointer;transition:all .15s;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.07);}
+    .btn-icon:hover{background:#FFF0E8;color:var(--text-dark);transform:translateY(-1px);}
+    .btn-icon:active{transform:scale(.96);}
+    /* Dark game header buttons */
+    .btn-icon.dark{background:#1A1229;border-color:#3A2456;color:#C8A8FF;}
+    .btn-icon.dark:hover{background:#2A1A40;color:#F0E8FF;}
+    .btn-icon.apex-btn{background:#1A1208;border-color:#FECA57;color:#FECA57;}
+    .btn-icon.apex-btn:hover{background:#2A2010;color:#FFE8A3;}
+    .game-info{flex:1;min-width:0;}
+    .game-puzzle-name{font-family:'Fredoka One',cursive;font-size:1rem;color:var(--text-dark);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .game-meta{font-size:.57rem;font-weight:700;color:var(--text-soft);letter-spacing:.09em;text-transform:uppercase;margin-top:2px;}
+
+    /* Step counter */
+    .step-row{width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+    .step-counter{font-family:'Fredoka One',cursive;font-size:.82rem;color:var(--text-soft);}
+    .step-counter span{color:var(--text-dark);}
+
+    /* Progress */
+    .progress-wrap{flex:1;background:rgba(0,0,0,.06);border-radius:99px;height:7px;overflow:hidden;}
+    .progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#1DD1A1,#48DBFB);transition:width .35s cubic-bezier(.4,0,.2,1);}
+
+    /* Status bar */
+    .status-bar{width:100%;text-align:center;font-size:.64rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;height:28px;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:10px;border-radius:99px;transition:all .3s;}
+    .status-bar.neutral{color:var(--text-soft);background:transparent;}
+    .status-bar.error{color:#E84560;background:rgba(232,69,96,.1);}
+    .status-bar.good{color:#1DD1A1;background:rgba(29,209,161,.1);}
+    .status-bar.win{color:#FF9F43;background:rgba(255,159,67,.1);}
+
+    /* THE GRID */
+    #gameGrid{width:100%;aspect-ratio:1/1;display:grid;gap:2px;border-radius:var(--r-xl);overflow:hidden;box-shadow:var(--shadow),0 2px 0 rgba(255,255,255,.8)inset;border:3px solid rgba(255,255,255,.95);touch-action:none;user-select:none;cursor:pointer;}
+    /* Dark grid for hard tiers */
+    #gameGrid.dark-grid{border-color:rgba(162,102,255,.3);box-shadow:0 8px 32px rgba(100,0,200,.2);}
+    #gameGrid.apex-grid{border-color:rgba(254,202,36,.4);box-shadow:0 8px 40px rgba(254,202,36,.15);}
+
+    .cell{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:filter .1s ease;}
+    .cell:hover{filter:brightness(1.08);}
+    .cell:active{filter:brightness(.92);}
+
+    /* Color region fills */
+    .cell[data-color="0"]{background:var(--c0b);}
+    .cell[data-color="1"]{background:var(--c1b);}
+    .cell[data-color="2"]{background:var(--c2b);}
+    .cell[data-color="3"]{background:var(--c3b);}
+    .cell[data-color="4"]{background:var(--c4b);}
+    .cell[data-color="5"]{background:var(--c5b);}
+    .cell[data-color="6"]{background:var(--c6b);}
+    .cell[data-color="7"]{background:var(--c7b);}
+    .cell[data-color="8"]{background:var(--c8b);}
+    .cell[data-color="9"]{background:var(--c9b);}
+    .cell[data-color="10"]{background:var(--c10b);}
+    .cell[data-color="11"]{background:var(--c11b);}
+
+    /* Dark theme cell colors for Grandmaster/Apex */
+    .dark-grid .cell[data-color="0"]{background:#3D1A1A;}
+    .dark-grid .cell[data-color="1"]{background:#3D2A10;}
+    .dark-grid .cell[data-color="2"]{background:#2D2A10;}
+    .dark-grid .cell[data-color="3"]{background:#0D2D24;}
+    .dark-grid .cell[data-color="4"]{background:#0D2430;}
+    .dark-grid .cell[data-color="5"]{background:#1E1A40;}
+    .dark-grid .cell[data-color="6"]{background:#3D1030;}
+    .dark-grid .cell[data-color="7"]{background:#0D2D1A;}
+    .dark-grid .cell[data-color="8"]{background:#3D2010;}
+    .dark-grid .cell[data-color="9"]{background:#0D1E30;}
+    .dark-grid .cell[data-color="10"]{background:#1E2D0A;}
+    .dark-grid .cell[data-color="11"]{background:#2D0A20;}
+
+    /* Region borders */
+    .cell.bt{border-top:3px solid rgba(0,0,0,.2)!important;}
+    .cell.bb{border-bottom:3px solid rgba(0,0,0,.2)!important;}
+    .cell.bl{border-left:3px solid rgba(0,0,0,.2)!important;}
+    .cell.br{border-right:3px solid rgba(0,0,0,.2)!important;}
+    .dark-grid .cell.bt{border-top-color:rgba(255,255,255,.2)!important;}
+    .dark-grid .cell.bb{border-bottom-color:rgba(255,255,255,.2)!important;}
+    .dark-grid .cell.bl{border-left-color:rgba(255,255,255,.2)!important;}
+    .dark-grid .cell.br{border-right-color:rgba(255,255,255,.2)!important;}
+
+    /* Hint highlight */
+    .cell.hinted{outline:3px solid #FF9F43;outline-offset:-3px;animation:hintpulse 1.5s ease-in-out infinite;}
+    @keyframes hintpulse{0%,100%{outline-color:#FF9F43;}50%{outline-color:#FECA57;}}
+
+    /* Flower */
+    .flower{font-size:clamp(.75rem,3.5vw,1.5rem);line-height:1;animation:fpop .28s cubic-bezier(.34,1.56,.64,1)forwards;position:relative;z-index:2;}
+    @keyframes fpop{0%{transform:scale(.15)rotate(-12deg);opacity:0;}55%{transform:scale(1.18)rotate(3deg);opacity:1;}78%{transform:scale(.94)rotate(-1deg);}100%{transform:scale(1)rotate(0);opacity:1;}}
+
+    /* X conflict */
+    .x-mark{font-size:clamp(.65rem,2.8vw,1.1rem);font-weight:900;line-height:1;color:#E84560;animation:xpop .18s ease forwards;position:relative;z-index:2;}
+    @keyframes xpop{0%{transform:scale(.2);opacity:0;}60%{transform:scale(1.1);}100%{transform:scale(1);opacity:1;}}
+    @keyframes cshake{0%,100%{transform:translateX(0);}25%{transform:translateX(-4px);}75%{transform:translateX(4px);}}
+    .cell.shaking{animation:cshake .28s ease;}
+
+    /* Hint button */
+    .hint-area{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap;gap:8px;}
+    .hint-pills{display:flex;gap:5px;flex-wrap:wrap;}
+    .hint-pill{background:var(--white);border-radius:99px;padding:4px 10px;font-size:.58rem;font-weight:800;color:var(--text-mid);letter-spacing:.06em;box-shadow:0 2px 8px rgba(0,0,0,.07);display:flex;align-items:center;gap:4px;}
+    .btn-hint{background:linear-gradient(135deg,#FF9F43,#FECA57);color:#fff;border:none;border-radius:50px;padding:6px 14px;font-family:'Nunito',sans-serif;font-size:.65rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 4px 14px rgba(255,159,67,.35);transition:all .17s;}
+    .btn-hint:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,159,67,.5);}
+    .btn-hint:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+    /* WIN OVERLAY */
+    #winOverlay{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,249,240,.93);backdrop-filter:blur(16px);padding:24px;}
+    #winOverlay.active{display:flex;}
+    #winOverlay.dark-win{background:rgba(15,8,30,.93);}
+    #winOverlay.apex-win{background:rgba(15,12,5,.93);}
+    .win-emoji{font-size:3.6rem;animation:bounce 1s ease-in-out infinite alternate;margin-bottom:5px;}
+    @keyframes bounce{from{transform:translateY(0)scale(1);}to{transform:translateY(-12px)scale(1.1);}}
+    .win-title{font-family:'Fredoka One',cursive;font-size:2.6rem;line-height:1;margin-bottom:4px;background:linear-gradient(135deg,#FF6B6B,#FF9F43,#FECA57);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .win-title.dark-title{background:linear-gradient(135deg,#A29BFE,#FF6B9D,#FECA57);-webkit-background-clip:text;background-clip:text;}
+    .win-sub{font-size:.7rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--text-soft);margin-bottom:4px;}
+    .win-stats{display:flex;gap:16px;margin-bottom:12px;}
+    .win-stat{text-align:center;}
+    .win-stat-val{font-family:'Fredoka One',cursive;font-size:1.5rem;color:#FF9F43;}
+    .win-stat-lbl{font-size:.56rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--text-soft);}
+    .win-quote{font-size:.71rem;font-weight:700;color:var(--text-mid);font-style:italic;margin-bottom:20px;max-width:290px;text-align:center;line-height:1.65;}
+    .win-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+    .btn-win{padding:11px 24px;border-radius:50px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.76rem;letter-spacing:.11em;text-transform:uppercase;cursor:pointer;border:none;transition:all .17s;}
+    .btn-win.primary{background:linear-gradient(135deg,#FF6B6B,#FF9F43);color:#fff;box-shadow:0 6px 20px rgba(255,107,107,.38);}
+    .btn-win.primary:hover{transform:translateY(-2px)scale(1.03);}
+    .btn-win.secondary{background:var(--white);color:var(--text-mid);border:2px solid #EEE0D0;box-shadow:0 3px 10px rgba(0,0,0,.07);}
+    .btn-win.secondary:hover{background:#FFF0E8;color:var(--text-dark);}
+
+    /* Confetti */
+    .cp{position:fixed;pointer-events:none;z-index:99;animation:cpfall var(--d,.8s) ease-out forwards;animation-delay:var(--dl,0s);}
+    @keyframes cpfall{0%{transform:translate(0,0)rotate(0)scale(1);opacity:1;}100%{transform:translate(var(--tx),var(--ty))rotate(var(--rot))scale(.4);opacity:0;}}
+
+    /* FOOTER */
+    footer{margin-top:18px;padding-bottom:24px;text-align:center;font-size:.58rem;font-weight:700;letter-spacing:.1em;color:var(--text-soft);}
+    .footer-brand{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:7px;}
+    .footer-avatar{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 10px rgba(255,107,107,.2);object-fit:cover;}
+    .footer-name{font-family:'Fredoka One',cursive;font-size:.93rem;background:linear-gradient(135deg,#FF6B6B,#FF9F43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .footer-links{display:flex;gap:10px;justify-content:center;}
+    footer a{color:var(--text-soft);text-decoration:none;font-weight:800;padding:4px 11px;background:var(--white);border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.07);transition:all .18s;}
+    footer a:hover{color:#FF6B6B;transform:translateY(-2px);}
+
+    @media(max-width:480px){.screen{padding:14px 10px 20px;}.home-logo{font-size:2.9rem;}.levels-grid{gap:7px;}}
+  </style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+<div class="cf" style="left:4%;--d:13s;--dl:0s">🌸</div>
+<div class="cf" style="left:16%;--d:17s;--dl:2s">🌺</div>
+<div class="cf" style="left:30%;--d:11s;--dl:5s">🌼</div>
+<div class="cf" style="left:50%;--d:15s;--dl:1s">🌻</div>
+<div class="cf" style="left:65%;--d:19s;--dl:3s">🌷</div>
+<div class="cf" style="left:80%;--d:12s;--dl:7s">🌹</div>
+<div class="cf" style="left:92%;--d:16s;--dl:4s">💐</div>
+<div class="cf" style="left:42%;--d:20s;--dl:9s">🦋</div>
+
+<!-- HOME -->
+<div id="homeScreen" class="screen active">
+  <div class="home-logo-row">
+    <span class="home-icon">🌸</span>
+    <div class="home-logo">BLOOM</div>
+    <span class="home-icon r">🌺</span>
+  </div>
+  <div class="home-tagline">Place One Flower Per Garden</div>
+  <div class="home-sub">No two blooms can touch — not even diagonally 🌿</div>
+
+  <div class="how-card">
+    <div class="how-title">🌿 How to Play</div>
+    <div class="rule"><div class="rule-icon">🎨</div><div class="rule-text">The grid is split into <strong>colored garden regions</strong>. Each color is one garden.</div></div>
+    <div class="rule"><div class="rule-icon">🌸</div><div class="rule-text">Tap a cell to <strong>plant a flower</strong>. Tap again to remove it.</div></div>
+    <div class="rule"><div class="rule-icon">🚫</div><div class="rule-text"><strong>One flower per garden.</strong> No two flowers may touch — not side-by-side, not diagonally.</div></div>
+    <div class="rule"><div class="rule-icon">💡</div><div class="rule-text">Use the <strong>Hint button</strong> when stuck — it highlights the most-constrained region.</div></div>
+    <div class="rule"><div class="rule-icon">💀</div><div class="rule-text"><strong>Grandmaster & Apex</strong> levels have 11×11 and 12×12 grids with snake-like regions. Brutal. Good luck.</div></div>
+  </div>
+
+  <div class="tier-legend">
+    <div class="tier-legend-title">📊 Difficulty Tiers</div>
+    <div class="tier-row">
+      <span class="tier-badge t-sprout">🌱 Sprout — 5×5</span>
+      <span class="tier-badge t-bloom">🌸 Bloom — 6×6</span>
+      <span class="tier-badge t-garden">🌼 Garden — 7×7</span>
+      <span class="tier-badge t-flourish">✨ Flourish — 8×8</span>
+      <span class="tier-badge t-grand">🏵️ Grand Bloom — 9×9</span>
+      <span class="tier-badge t-legend">👑 Legend — 10×10</span>
+      <span class="tier-badge t-gm">💀 Grandmaster — 11×11</span>
+      <span class="tier-badge t-apex">🔱 Apex — 12×12</span>
+    </div>
+  </div>
+
+  <div class="section-title">🌱 Choose Your Garden</div>
+  <div class="levels-grid" id="levelsGrid"></div>
+
+  <footer>
+    <div class="footer-brand">
+      <img class="footer-avatar" src="https://static.wixstatic.com/media/68ad1b_96c952149d584505bdfc30a3cbf36795~mv2.jpg" alt="Prajit Datta" />
+      <span class="footer-name">Prajit Datta</span>
+    </div>
+    <div class="footer-links">
+      <a href="https://prajitdatta.github.io/" target="_blank" rel="noopener">🌐 Portfolio</a>
+      <a href="https://github.com/prajitdatta" target="_blank" rel="noopener">⌥ GitHub</a>
+    </div>
+  </footer>
+</div>
+
+<!-- GAME -->
+<div id="gameScreen" class="screen">
+  <div class="game-header">
+    <button class="btn-icon" id="btnBack">← Back</button>
+    <div class="game-info">
+      <div class="game-puzzle-name" id="puzzleName">🌼 Daisy Patch</div>
+      <div class="game-meta" id="puzzleMeta">5×5 · Sprout 🌱</div>
+    </div>
+    <button class="btn-icon" id="btnReset">↺ Reset</button>
+  </div>
+
+  <div class="step-row">
+    <div class="step-counter">Steps: <span id="stepCount">0</span></div>
+    <div class="progress-wrap" style="flex:1;margin:0 10px;">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="step-counter" id="timerDisplay">⏱ 0:00</div>
+  </div>
+
+  <div class="status-bar neutral" id="statusBar">
+    <span id="statusText">🌿 Plant a flower in each garden</span>
+  </div>
+
+  <div id="gameGrid"></div>
+
+  <div class="hint-area">
+    <div class="hint-pills">
+      <div class="hint-pill">🎨 1 per color</div>
+      <div class="hint-pill">🚫 No diagonal touch</div>
+    </div>
+    <button class="btn-hint" id="btnHint">💡 Hint</button>
+  </div>
+
+  <footer style="margin-top:16px">
+    <div class="footer-brand">
+      <img class="footer-avatar" src="https://static.wixstatic.com/media/68ad1b_96c952149d584505bdfc30a3cbf36795~mv2.jpg" alt="Prajit Datta" />
+      <span class="footer-name">Prajit Datta</span>
+    </div>
+    <div class="footer-links">
+      <a href="https://prajitdatta.github.io/" target="_blank" rel="noopener">🌐 Portfolio</a>
+      <a href="https://github.com/prajitdatta" target="_blank" rel="noopener">⌥ GitHub</a>
+    </div>
+  </footer>
+</div>
+
+<!-- WIN -->
+<div id="winOverlay">
+  <div class="win-emoji" id="winEmoji">🌸</div>
+  <div class="win-title" id="winTitle">BLOOMED!</div>
+  <div class="win-sub" id="winSub">Garden Complete</div>
+  <div class="win-stats">
+    <div class="win-stat"><div class="win-stat-val" id="winTime">0:42</div><div class="win-stat-lbl">Time</div></div>
+    <div class="win-stat"><div class="win-stat-val" id="winSteps">12</div><div class="win-stat-lbl">Steps</div></div>
+    <div class="win-stat"><div class="win-stat-val" id="winHints">0</div><div class="win-stat-lbl">Hints</div></div>
+  </div>
+  <div class="win-quote" id="winQuote">"Where flowers bloom, so does hope."</div>
+  <div class="win-btns">
+    <button class="btn-win secondary" id="btnWinBack">← All Gardens</button>
+    <button class="btn-win primary" id="btnNextLevel">Next →</button>
+  </div>
+</div>
+
+<script>
+const PUZZLES = [{"id":1,"size":5,"name":"Daisy Patch","emoji":"🌼","difficulty":"Sprout","diffEmoji":"🌱","colors":[[3,0,0,1,1],[3,3,0,1,1],[2,3,3,4,4],[2,4,3,3,4],[4,4,4,4,4]],"sol":[[0,1],[1,3],[2,0],[3,3],[4,1]]},{"id":2,"size":5,"name":"Cherry Blossom","emoji":"🌸","difficulty":"Sprout","diffEmoji":"🌱","colors":[[1,1,0,0,0],[1,1,1,0,2],[4,0,0,0,2],[4,0,3,3,2],[4,4,3,2,2]],"sol":[[0,2],[1,0],[2,4],[3,2],[4,0]]},{"id":3,"size":6,"name":"Lavender Fields","emoji":"💜","difficulty":"Bloom","diffEmoji":"🌸","colors":[[5,5,5,0,0,0],[5,2,2,0,0,1],[5,2,2,1,1,1],[5,2,3,3,3,3],[5,5,3,4,3,3],[5,5,3,4,3,3]],"sol":[[0,3],[1,5],[2,2],[3,5],[4,3],[5,1]]},{"id":4,"size":6,"name":"Poppy Garden","emoji":"🌺","difficulty":"Bloom","diffEmoji":"🌸","colors":[[1,1,1,0,0,0],[1,1,2,0,5,5],[3,3,2,3,3,5],[3,3,3,3,5,5],[4,4,4,5,5,5],[4,4,5,5,5,5]],"sol":[[0,3],[1,0],[2,2],[3,0],[4,2],[5,4]]},{"id":5,"size":6,"name":"Mint Meadow","emoji":"🍃","difficulty":"Bloom","diffEmoji":"🌸","colors":[[0,0,0,1,1,1],[0,0,5,1,1,1],[0,2,5,5,5,5],[0,2,2,3,5,5],[4,4,2,5,5,5],[4,4,2,2,5,5]],"sol":[[0,1],[1,5],[2,1],[3,3],[4,1],[5,4]]},{"id":6,"size":7,"name":"Sakura Valley","emoji":"🌸","difficulty":"Garden","diffEmoji":"🌼","colors":[[1,1,1,0,2,2,2],[1,1,1,0,0,0,2],[1,1,1,0,0,0,2],[3,3,4,0,4,2,2],[5,3,4,4,4,2,6],[5,3,3,3,4,2,6],[5,5,6,6,6,6,6]],"sol":[[0,3],[1,1],[2,6],[3,0],[4,4],[5,0],[6,4]]},{"id":7,"size":7,"name":"Iris Cove","emoji":"💐","difficulty":"Garden","diffEmoji":"🌼","colors":[[1,1,1,1,1,0,2],[4,4,1,1,0,0,2],[4,4,4,0,0,0,2],[4,4,0,0,3,3,5],[4,0,0,3,3,5,5],[4,4,6,3,5,5,5],[6,6,6,5,5,5,5]],"sol":[[0,5],[1,3],[2,6],[3,4],[4,0],[5,4],[6,0]]},{"id":8,"size":7,"name":"Wisteria Walk","emoji":"🔵","difficulty":"Garden","diffEmoji":"🌼","colors":[[0,0,0,0,0,0,0],[1,1,1,0,0,2,0],[1,2,1,2,2,2,3],[1,2,2,2,2,3,3],[1,6,6,6,4,4,5],[1,6,6,6,4,4,5],[1,6,6,6,6,5,5]],"sol":[[0,3],[1,1],[2,4],[3,6],[4,4],[5,6],[6,3]]},{"id":9,"size":8,"name":"Tulip Kingdom","emoji":"🌷","difficulty":"Flourish","diffEmoji":"✨","colors":[[0,0,0,2,2,2,2,2],[1,0,1,1,2,2,2,2],[1,1,1,1,2,2,2,2],[3,3,3,3,3,2,2,2],[4,4,3,3,3,3,3,2],[4,6,7,5,5,5,3,2],[6,6,7,7,7,5,5,5],[6,7,7,7,7,5,5,5]],"sol":[[0,2],[1,0],[2,6],[3,4],[4,1],[5,3],[6,0],[7,4]]},{"id":10,"size":8,"name":"Rose Paradise","emoji":"🌹","difficulty":"Flourish","diffEmoji":"✨","colors":[[0,0,0,0,0,2,2,2],[1,0,3,4,2,2,2,2],[1,3,3,4,2,2,2,2],[1,3,4,4,2,2,2,2],[7,3,4,4,4,2,2,2],[7,5,5,6,6,6,6,2],[7,5,5,5,6,6,6,2],[7,5,5,5,5,6,6,2]],"sol":[[0,2],[1,0],[2,4],[3,1],[4,3],[5,1],[6,4],[7,0]]},{"id":11,"size":8,"name":"Violet Horizon","emoji":"🔮","difficulty":"Flourish","diffEmoji":"✨","colors":[[0,0,0,2,2,2,2,2],[0,0,1,2,2,4,4,4],[0,0,1,2,2,4,4,4],[0,1,1,1,1,4,3,3],[0,1,1,4,4,4,5,3],[0,1,1,4,4,7,5,3],[0,1,6,6,7,7,7,3],[6,6,6,6,6,7,7,3]],"sol":[[0,0],[1,2],[2,4],[3,6],[4,3],[5,6],[6,3],[7,5]]},{"id":12,"size":9,"name":"Blossom World","emoji":"🌍","difficulty":"Grand Bloom","diffEmoji":"🏵️","colors":[[0,0,0,0,0,4,1,1,1],[0,4,4,4,4,4,1,1,1],[4,4,2,2,4,4,2,1,3],[4,2,2,2,2,2,2,2,3],[4,2,2,2,2,8,8,8,3],[2,2,5,5,8,8,8,8,3],[2,2,5,5,6,6,6,8,8],[5,5,5,5,6,6,6,8,7],[5,5,5,5,5,5,8,8,7]],"sol":[[0,4],[1,7],[2,2],[3,8],[4,0],[5,2],[6,6],[7,8],[8,6]]},{"id":13,"size":9,"name":"Eden's Gate","emoji":"🌈","difficulty":"Grand Bloom","diffEmoji":"🏵️","colors":[[1,1,1,1,1,1,0,0,0],[1,1,1,1,1,4,0,2,0],[1,1,1,1,1,4,0,2,2],[1,1,3,3,3,4,4,2,6],[1,5,4,4,4,4,6,6,6],[5,5,5,5,4,4,6,6,6],[7,7,7,5,4,4,6,6,6],[7,7,7,5,8,4,8,6,6],[7,7,7,8,8,8,8,8,6]],"sol":[[0,6],[1,4],[2,8],[3,2],[4,5],[5,1],[6,8],[7,0],[8,5]]},{"id":14,"size":9,"name":"Paradise Peak","emoji":"🏔️","difficulty":"Grand Bloom","diffEmoji":"🏵️","colors":[[1,1,2,2,2,2,0,0,0],[3,1,2,2,2,2,0,0,5],[3,1,2,2,2,2,0,0,5],[3,1,5,2,2,5,5,5,5],[3,5,5,5,5,5,4,4,4],[3,5,5,5,5,4,4,4,4],[6,6,5,4,4,4,4,4,7],[6,8,8,8,8,4,4,7,7],[6,8,8,4,4,4,7,7,7]],"sol":[[0,8],[1,1],[2,5],[3,0],[4,7],[5,4],[6,0],[7,8],[8,2]]},{"id":15,"size":10,"name":"Cosmos Garden","emoji":"🌌","difficulty":"Legend","diffEmoji":"👑","colors":[[0,0,0,0,0,0,0,0,0,0],[3,3,1,1,1,1,1,1,1,2],[3,3,3,5,5,5,5,4,1,2],[3,3,3,5,5,5,5,4,4,2],[3,3,3,5,5,5,5,4,4,2],[3,3,3,5,5,5,5,4,6,6],[7,7,7,7,7,7,4,4,6,8],[9,7,7,7,7,9,9,9,6,8],[9,9,9,9,9,9,9,9,9,8],[9,9,9,9,9,9,9,9,9,8]],"sol":[[0,9],[1,7],[2,9],[3,0],[4,7],[5,3],[6,8],[7,4],[8,9],[9,7]]},{"id":16,"size":10,"name":"The Great Bloom","emoji":"🏆","difficulty":"Legend","diffEmoji":"👑","colors":[[0,0,0,1,1,1,1,1,2,2],[0,1,1,1,5,1,1,1,2,2],[0,1,3,3,5,5,5,1,1,2],[3,3,3,3,5,5,4,4,4,2],[7,7,5,5,5,6,4,4,4,2],[7,5,5,5,5,6,4,4,6,2],[7,8,8,8,5,6,6,6,6,6],[7,7,7,8,8,8,6,6,6,6],[7,7,9,9,8,8,6,6,6,6],[7,9,9,9,8,8,8,8,6,6]],"sol":[[0,0],[1,2],[2,9],[3,0],[4,6],[5,2],[6,8],[7,2],[8,5],[9,2]]},{"id":17,"size":11,"name":"Eternal Garden","emoji":"⚜️","difficulty":"Grandmaster","diffEmoji":"💀","colors":[[1,0,0,0,0,0,2,2,2,2,2],[1,0,2,2,2,2,2,2,2,2,2],[1,1,2,5,5,2,2,4,2,2,4],[3,1,5,5,5,5,4,4,4,4,4],[3,1,5,5,6,6,4,4,4,4,4],[3,5,5,6,6,6,6,4,4,4,4],[7,7,5,5,5,6,6,6,8,8,4],[7,7,5,5,5,6,8,8,8,10,10],[7,7,7,5,8,8,8,8,8,10,10],[9,9,9,9,8,8,9,9,10,10,10],[9,9,9,9,9,9,9,9,10,10,10]],"sol":[[0,2],[1,0],[2,2],[3,0],[4,9],[5,1],[6,7],[7,0],[8,4],[9,0],[10,10]]},{"id":18,"size":11,"name":"The Final Bloom","emoji":"🌑","difficulty":"Grandmaster","diffEmoji":"💀","colors":[[5,5,3,3,3,3,1,1,2,0,0],[5,5,3,3,4,1,1,1,2,2,2],[5,5,3,3,4,1,1,1,1,2,2],[5,3,3,4,4,4,4,1,2,2,2],[5,5,3,4,4,4,4,4,2,2,2],[7,5,3,6,4,4,4,4,4,2,2],[7,5,6,6,6,6,6,6,4,4,2],[7,5,9,9,9,9,9,6,6,6,8],[10,10,9,9,9,9,9,6,8,8,8],[10,10,10,10,10,9,9,8,8,8,8],[10,10,10,10,10,8,8,8,8,8,8]],"sol":[[0,10],[1,5],[2,9],[3,2],[4,5],[5,1],[6,5],[7,0],[8,10],[9,5],[10,1]]},{"id":19,"size":12,"name":"Cosmic Eden","emoji":"🌠","difficulty":"Apex","diffEmoji":"🔱","colors":[[1,1,1,1,1,1,0,0,0,0,5,5],[1,1,2,2,2,1,0,0,3,5,5,5],[2,2,2,2,2,2,2,0,3,5,5,5],[2,4,4,4,4,4,2,0,3,3,5,5],[2,4,4,4,4,4,7,0,3,3,5,5],[4,4,6,6,6,4,7,7,5,5,5,5],[4,4,6,6,6,6,6,7,7,8,8,11],[10,6,6,6,6,6,8,8,7,8,8,11],[10,6,9,9,9,8,8,8,8,8,11,11],[10,10,9,9,9,9,9,9,9,9,11,11],[10,10,9,10,10,10,10,11,11,9,11,11],[10,10,10,10,10,10,10,11,11,11,11,11]],"sol":[[0,7],[1,5],[2,1],[3,9],[4,3],[5,8],[6,6],[7,8],[8,6],[9,8],[10,5],[11,8]]},{"id":20,"size":12,"name":"INFINITY BLOOM","emoji":"♾️","difficulty":"Apex","diffEmoji":"🔱","colors":[[1,0,0,0,0,0,0,0,2,2,2,3],[1,0,0,0,0,0,2,2,2,2,2,3],[2,2,2,2,2,2,2,3,2,2,3,3],[4,4,4,2,2,2,2,3,3,3,3,3],[4,4,4,2,5,2,2,3,3,3,3,3],[4,4,4,4,5,5,3,3,3,3,3,3],[6,6,6,6,6,5,3,3,3,3,3,3],[7,7,6,6,6,5,5,5,5,5,5,5],[7,7,6,6,6,6,6,9,8,8,8,8],[7,7,6,11,11,11,9,9,9,9,9,9],[7,7,6,11,11,11,9,9,9,10,10,10],[7,7,11,11,11,11,10,10,10,10,10,10]],"sol":[[0,2],[1,0],[2,2],[3,8],[4,0],[5,5],[6,2],[7,0],[8,9],[9,7],[10,11],[11,5]]}];
+
+const FLOWERS = ['🌸','🌺','🌼','🌻','🌷','🌹','💐','🌸','🌺','🌼','🍀','🌻'];
+const QUOTES = [
+  '"Where flowers bloom, so does hope." 🌸',
+  '"The earth laughs in flowers." 🌿',
+  '"Bloom where you are planted." 🌺',
+  '"A flower does not compete — it just blooms." 🌼',
+  '"To plant a garden is to believe in tomorrow." 🌱',
+  '"Every flower is a soul blossoming in nature." 💐',
+  '"Keep your face to the sunshine." 🌻',
+  '"The flower that blooms in adversity is the most beautiful." 🏔️',
+  '"Life is the flower; love is the honey." 🐝',
+  '"In joy or sadness, flowers are our friends." 🌷',
+  '"Genius is eternal patience." — Michelangelo 🎨',
+  '"The secret of getting ahead is getting started." 🚀',
+];
+const DIFF_CLASS = {
+  'Sprout':'d-sprout','Bloom':'d-bloom','Garden':'d-garden',
+  'Flourish':'d-flourish','Grand Bloom':'d-grand','Legend':'d-legend',
+  'Grandmaster':'d-gm','Apex':'d-apex'
+};
+const DARK_TIERS = new Set(['Grandmaster','Apex']);
+
+// State
+let puzzle=null, placed=[], steps=0, hints=0;
+let startTime=0, timerInterval=null, hintCellKey=null;
+let completed = new Set(JSON.parse(localStorage.getItem('bloomDone3')||'[]'));
+
+// Screens
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+
+// Home
+function renderHome(){
+  const grid=document.getElementById('levelsGrid');
+  grid.innerHTML='';
+  PUZZLES.forEach((p,i)=>{
+    const done=completed.has(p.id);
+    const locked=i>0&&!completed.has(PUZZLES[i-1].id);
+    const isDark=DARK_TIERS.has(p.difficulty);
+    const isApex=p.difficulty==='Apex';
+    let cls='level-card';
+    if(done)cls+=' completed';
+    if(locked)cls+=' locked';
+    if(isApex)cls+=' apex';
+    else if(isDark)cls+=' dark';
+    const dc=DIFF_CLASS[p.difficulty]||'d-sprout';
+    const el=document.createElement('div');
+    el.className=cls;
+    el.innerHTML=`
+      <div class="level-card-top">
+        <span class="level-num">#${p.id}</span>
+        <span class="level-emoji">${p.emoji}</span>
+      </div>
+      <div class="level-name">${p.name}</div>
+      <div class="level-diff ${dc}">${p.diffEmoji} ${p.difficulty}</div>
+      <div class="level-size">${p.size}×${p.size} grid · ${p.size} regions</div>`;
+    if(!locked) el.addEventListener('click',()=>startGame(p));
+    grid.appendChild(el);
+  });
+}
+
+// Game
+function startGame(p){
+  puzzle=p; placed=[]; steps=0; hints=0; hintCellKey=null;
+  show('gameScreen');
+  const isDark=DARK_TIERS.has(p.difficulty);
+  const isApex=p.difficulty==='Apex';
+  document.getElementById('puzzleName').textContent=p.emoji+' '+p.name;
+  document.getElementById('puzzleMeta').textContent=`${p.size}×${p.size} · ${p.difficulty} ${p.diffEmoji}`;
+  document.getElementById('stepCount').textContent='0';
+  document.getElementById('winHints').textContent='0';
+  // Update button styles for dark themes
+  ['btnBack','btnReset'].forEach(id=>{
+    const btn=document.getElementById(id);
+    btn.className='btn-icon'+(isApex?' apex-btn':isDark?' dark':'');
+  });
+  buildGrid();
+  refreshUI();
+  clearInterval(timerInterval);
+  startTime=Date.now();
+  timerInterval=setInterval(updateTimer,1000);
+  document.getElementById('btnHint').disabled=false;
+}
+
+function updateTimer(){
+  const e=Math.floor((Date.now()-startTime)/1000);
+  document.getElementById('timerDisplay').textContent=`⏱ ${Math.floor(e/60)}:${String(e%60).padStart(2,'0')}`;
+}
+
+function buildGrid(){
+  const p=puzzle;
+  const g=document.getElementById('gameGrid');
+  const isDark=DARK_TIERS.has(p.difficulty);
+  const isApex=p.difficulty==='Apex';
+  g.className=isApex?'apex-grid':isDark?'dark-grid':'';
+  g.style.gridTemplateColumns=`repeat(${p.size},1fr)`;
+  g.innerHTML='';
+  for(let r=0;r<p.size;r++){
+    for(let c=0;c<p.size;c++){
+      const cell=document.createElement('div');
+      cell.className='cell';
+      cell.dataset.r=r; cell.dataset.c=c;
+      const col=p.colors[r][c];
+      cell.dataset.color=col;
+      if(r===0||p.colors[r-1][c]!==col)cell.classList.add('bt');
+      if(r===p.size-1||p.colors[r+1][c]!==col)cell.classList.add('bb');
+      if(c===0||p.colors[r][c-1]!==col)cell.classList.add('bl');
+      if(c===p.size-1||p.colors[r][c+1]!==col)cell.classList.add('br');
+      cell.addEventListener('click',()=>toggleCell(r,c));
+      g.appendChild(cell);
+    }
+  }
+}
+
+function cellEl(r,c){return document.querySelector(`#gameGrid .cell[data-r="${r}"][data-c="${c}"]`);}
+
+function toggleCell(r,c){
+  const idx=placed.findIndex(([pr,pc])=>pr===r&&pc===c);
+  if(idx>=0){placed.splice(idx,1);}
+  else{placed.push([r,c]);}
+  steps++;
+  document.getElementById('stepCount').textContent=steps;
+  // Clear hint when user acts
+  hintCellKey=null;
+  refreshUI();
+  if(placed.length===puzzle.size) checkWin();
+}
+
+function getConflicts(){
+  const bad=new Set();
+  const p=puzzle;
+  const seen={};
+  for(const[r,c]of placed){
+    const col=p.colors[r][c];
+    if(seen[col]!==undefined){bad.add(r+','+c);bad.add(seen[col][0]+','+seen[col][1]);}
+    else seen[col]=[r,c];
+  }
+  for(let i=0;i<placed.length;i++){
+    for(let j=i+1;j<placed.length;j++){
+      const[r1,c1]=placed[i],[r2,c2]=placed[j];
+      if(Math.abs(r1-r2)<=1&&Math.abs(c1-c2)<=1){bad.add(r1+','+c1);bad.add(r2+','+c2);}
+    }
+  }
+  return bad;
+}
+
+function refreshUI(){
+  const p=puzzle;
+  const conflicts=getConflicts();
+  for(let r=0;r<p.size;r++){
+    for(let c=0;c<p.size;c++){
+      const el=cellEl(r,c);
+      // Preserve hint class
+      const wasHinted=el.classList.contains('hinted');
+      el.innerHTML='';
+      if(wasHinted&&hintCellKey===r+','+c)el.classList.add('hinted');
+      else el.classList.remove('hinted');
+      const hasFlower=placed.some(([pr,pc])=>pr===r&&pc===c);
+      if(hasFlower){
+        const div=document.createElement('div');
+        const isConflict=conflicts.has(r+','+c);
+        div.className=isConflict?'x-mark':'flower';
+        div.textContent=isConflict?'✕':FLOWERS[p.colors[r][c]%FLOWERS.length];
+        el.appendChild(div);
+      }
+    }
+  }
+  // Progress
+  const pct=Math.min(100,(placed.length/p.size)*100);
+  document.getElementById('progressFill').style.width=pct+'%';
+  // Status
+  const sb=document.getElementById('statusBar');
+  const st=document.getElementById('statusText');
+  if(placed.length===0){sb.className='status-bar neutral';st.textContent='🌿 Plant a flower in each garden';}
+  else if(conflicts.size>0){sb.className='status-bar error';st.textContent='⚠️ Some flowers are conflicting!';}
+  else if(placed.length<p.size){sb.className='status-bar good';st.textContent=`🌸 ${placed.length} of ${p.size} placed — keep going!`;}
+  else{sb.className='status-bar win';st.textContent='🎉 All placed — checking...';}
+}
+
+// Hint: find the region with fewest valid placement options
+function doHint(){
+  const p=puzzle;
+  hints++;
+  document.getElementById('winHints').textContent=hints;
+  // Build a map of which regions already have a flower
+  const colorsDone=new Set(placed.map(([r,c])=>p.colors[r][c]));
+  // For each unfilled region, count viable cells
+  const regionCells={};
+  for(let r=0;r<p.size;r++)for(let c=0;c<p.size;c++){
+    const col=p.colors[r][c];
+    if(!colorsDone.has(col)){
+      if(!regionCells[col])regionCells[col]=[];
+      regionCells[col].push([r,c]);
+    }
+  }
+  // Find region with fewest viable cells (most constrained)
+  let bestRegion=-1,bestCount=999,bestCells=[];
+  for(const[col,cells]of Object.entries(regionCells)){
+    // Check which cells in this region are "viable" (not adjacent to any placed flower)
+    const viable=cells.filter(([r,c])=>!placed.some(([pr,pc])=>Math.abs(pr-r)<=1&&Math.abs(pc-c)<=1));
+    if(viable.length>0&&viable.length<bestCount){bestCount=viable.length;bestRegion=+col;bestCells=viable;}
+  }
+  if(bestCells.length===0){
+    // All remaining regions are blocked — highlight a conflict
+    const conflicts=getConflicts();
+    if(conflicts.size>0){
+      const[r,c]=placed[0];
+      hintCellKey=r+','+c;
+      cellEl(r,c).classList.add('hinted');
+    }
+    return;
+  }
+  // Highlight all viable cells of the most constrained region
+  // Clear old hints
+  document.querySelectorAll('.cell.hinted').forEach(el=>el.classList.remove('hinted'));
+  for(const[r,c]of bestCells){
+    hintCellKey=r+','+c;
+    cellEl(r,c).classList.add('hinted');
+  }
+  // If only 1 viable cell, it's the answer — show status
+  if(bestCells.length===1){
+    const sb=document.getElementById('statusBar');
+    const st=document.getElementById('statusText');
+    sb.className='status-bar good';
+    st.textContent=`💡 Only one valid spot in this garden!`;
+  } else {
+    const sb=document.getElementById('statusBar');
+    const st=document.getElementById('statusText');
+    sb.className='status-bar neutral';
+    st.textContent=`💡 This garden has ${bestCells.length} possible spots`;
+  }
+}
+
+function checkWin(){
+  const p=puzzle;
+  if(placed.length!==p.size)return;
+  if(getConflicts().size>0)return;
+  const colors=new Set(placed.map(([r,c])=>p.colors[r][c]));
+  if(colors.size!==p.size)return;
+  clearInterval(timerInterval);
+  const elapsed=Math.floor((Date.now()-startTime)/1000);
+  const m=Math.floor(elapsed/60),s=elapsed%60;
+  const timeStr=`${m}:${String(s).padStart(2,'0')}`;
+  if(!completed.has(p.id)){completed.add(p.id);localStorage.setItem('bloomDone3',JSON.stringify([...completed]));}
+  setTimeout(()=>showWin(timeStr),350);
+}
+
+function showWin(timeStr){
+  const p=puzzle;
+  const isDark=DARK_TIERS.has(p.difficulty);
+  const isApex=p.difficulty==='Apex';
+  const nextIdx=PUZZLES.findIndex(x=>x.id===p.id)+1;
+  document.getElementById('winEmoji').textContent=p.emoji;
+  const titleEl=document.getElementById('winTitle');
+  titleEl.textContent=isApex?'APEX CONQUERED!':isDark?'MASTERED!':'BLOOMED!';
+  titleEl.className='win-title'+(isDark||isApex?' dark-title':'');
+  document.getElementById('winSub').textContent=p.name+' · '+p.difficulty;
+  document.getElementById('winTime').textContent=timeStr;
+  document.getElementById('winSteps').textContent=steps;
+  document.getElementById('winHints').textContent=hints;
+  document.getElementById('winQuote').textContent=QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  const wo=document.getElementById('winOverlay');
+  wo.className=isApex?'apex-win':isDark?'dark-win':'';
+  wo.classList.add('active');
+  const nb=document.getElementById('btnNextLevel');
+  if(nextIdx<PUZZLES.length){nb.style.display='';nb._next=PUZZLES[nextIdx];}
+  else nb.style.display='none';
+  spawnConfetti(isDark,isApex);
+}
+
+function spawnConfetti(dark,apex){
+  const COLS=apex?['#FECA57','#FF9F43','#FFE8A3','#FFF0CC','#F9CA24']:
+             dark?['#A29BFE','#FF6B9D','#48DBFB','#FF6B6B','#FECA57']:
+             ['#FF6B6B','#FF9F43','#FECA57','#1DD1A1','#48DBFB','#A29BFE','#FF6B9D','#26de81'];
+  for(let i=0;i<80;i++){
+    const el=document.createElement('div');
+    el.className='cp';
+    const tx=(Math.random()-.5)*400,ty=100+Math.random()*360;
+    const rot=(Math.random()-.5)*900,d=.4+Math.random()*1.4,dl=Math.random()*.6;
+    const sz=5+Math.random()*10;
+    el.style.cssText=`left:${33+Math.random()*34}vw;top:36vh;width:${sz}px;height:${sz}px;background:${COLS[Math.floor(Math.random()*COLS.length)]};border-radius:${Math.random()>.5?'50%':'3px'};--tx:${tx}px;--ty:${ty}px;--rot:${rot}deg;--d:${d}s;--dl:${dl}s;`;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),(d+dl)*1000+200);
+  }
+}
+
+// Buttons
+document.getElementById('btnBack').addEventListener('click',()=>{clearInterval(timerInterval);renderHome();show('homeScreen');});
+document.getElementById('btnReset').addEventListener('click',()=>{placed=[];steps=0;hints=0;hintCellKey=null;document.getElementById('stepCount').textContent='0';document.querySelectorAll('.cell.hinted').forEach(e=>e.classList.remove('hinted'));refreshUI();document.getElementById('statusBar').className='status-bar neutral';document.getElementById('statusText').textContent='🌿 Plant a flower in each garden';clearInterval(timerInterval);startTime=Date.now();timerInterval=setInterval(updateTimer,1000);});
+document.getElementById('btnHint').addEventListener('click',doHint);
+document.getElementById('btnWinBack').addEventListener('click',()=>{document.getElementById('winOverlay').classList.remove('active');renderHome();show('homeScreen');});
+document.getElementById('btnNextLevel').addEventListener('click',function(){document.getElementById('winOverlay').classList.remove('active');startGame(this._next);});
+
+renderHome();
+</script>
+</body>
+</html>
